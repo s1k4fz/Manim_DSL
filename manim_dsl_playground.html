@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manim DSL Playground</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #10131a;
+            --panel: #1b2433;
+            --accent: #4b9fea;
+            --border: rgba(255, 255, 255, 0.12);
+            --text: #e5ecff;
+            --muted: rgba(229, 236, 255, 0.68);
+            --warning: #ffbb77;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top, #19253b 0%, #0b101b 55%, #05070c 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header.page-header {
+            padding: 18px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+            background: rgba(7, 12, 21, 0.65);
+            backdrop-filter: blur(18px);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        header.page-header h1 {
+            font-size: 1.6rem;
+            margin: 0;
+        }
+
+        header.page-header .meta {
+            font-size: 0.95rem;
+            color: var(--muted);
+            line-height: 1.45;
+            text-align: right;
+        }
+
+        .container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 56%) minmax(0, 44%);
+            gap: 18px;
+            padding: 18px 24px 28px;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .panel {
+            background: rgba(16, 21, 33, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+            box-shadow: 0 22px 45px rgba(0, 0, 0, 0.35);
+        }
+
+        .panel header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel header h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            letter-spacing: 0.02em;
+        }
+
+        button {
+            border: 1px solid transparent;
+            background: rgba(75, 159, 234, 0.1);
+            color: var(--text);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.3s ease, border 0.3s ease;
+        }
+
+        button:hover,
+        button:focus-visible {
+            background: rgba(75, 159, 234, 0.18);
+            border-color: rgba(75, 159, 234, 0.45);
+            outline: none;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 280px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(5, 8, 14, 0.72);
+            color: var(--text);
+            padding: 16px;
+            font-family: "JetBrains Mono", "Fira Code", monospace;
+            font-size: 0.95rem;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        textarea:focus-visible {
+            outline: 2px solid rgba(75, 159, 234, 0.45);
+            outline-offset: 2px;
+        }
+
+        .hint {
+            font-size: 0.88rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .video-shell {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: rgba(5, 8, 14, 0.72);
+        }
+
+        video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+        }
+
+        label.drop-zone {
+            border: 1px dashed rgba(75, 159, 234, 0.4);
+            border-radius: 12px;
+            padding: 18px;
+            color: var(--muted);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: border 0.25s ease, color 0.25s ease, background 0.25s ease;
+            background: rgba(5, 8, 14, 0.4);
+        }
+
+        label.drop-zone:hover,
+        label.drop-zone.dragover {
+            border-color: rgba(75, 159, 234, 0.75);
+            color: var(--text);
+            background: rgba(75, 159, 234, 0.12);
+        }
+
+        label.drop-zone input {
+            display: none;
+        }
+
+        pre {
+            margin: 0;
+            background: rgba(5, 8, 14, 0.72);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 18px;
+            overflow: auto;
+            font-family: "JetBrains Mono", "Fira Code", monospace;
+            font-size: 0.9rem;
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+
+        code {
+            display: block;
+        }
+
+        .warnings {
+            color: var(--warning);
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        .warnings span {
+            display: block;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            header.page-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            header.page-header .meta {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="page-header">
+        <h1>Manim DSL Playground</h1>
+        <div class="meta">
+            实时编辑 DSL → 预览编译出的 Manim 代码  
+            本地渲染视频可在左下方载入
+        </div>
+    </header>
+    <main class="container">
+        <section class="column">
+            <article class="panel">
+                <header>
+                    <h2>DSL 输入</h2>
+                    <div class="actions">
+                        <button id="loadSample">载入示例</button>
+                    </div>
+                </header>
+                <textarea id="dslInput" spellcheck="false" aria-label="DSL input area"></textarea>
+                <div class="hint">
+                    支持语法：scene、background、text、circle、square、rectangle、line、play、wait。  
+                    例如：<code>text "Hello" at (0, 0) color=YELLOW name=greeting</code>
+                </div>
+                <div class="warnings" id="warnings" role="status" aria-live="polite"></div>
+            </article>
+            <article class="panel">
+                <header>
+                    <h2>渲染视频</h2>
+                    <div class="actions">
+                        <button id="clearVideo">清空</button>
+                    </div>
+                </header>
+                <div class="video-shell">
+                    <div class="video-wrapper">
+                        <video id="videoPreview" controls preload="metadata"></video>
+                    </div>
+                    <label class="drop-zone" for="videoFile">
+                        <input type="file" id="videoFile" accept="video/*">
+                        拖拽或选择 Manim 导出的本地视频文件进行预览
+                    </label>
+                </div>
+            </article>
+        </section>
+        <section class="column">
+            <article class="panel">
+                <header>
+                    <h2>编译后的 Manim 代码</h2>
+                    <div class="actions">
+                        <button id="copyCode">复制代码</button>
+                    </div>
+                </header>
+                <pre><code id="manimCode"></code></pre>
+            </article>
+        </section>
+    </main>
+    <script>
+        const dslInput = document.getElementById("dslInput");
+        const manimCodeOutput = document.getElementById("manimCode");
+        const warningsBox = document.getElementById("warnings");
+        const loadSampleBtn = document.getElementById("loadSample");
+        const copyCodeBtn = document.getElementById("copyCode");
+        const videoInput = document.getElementById("videoFile");
+        const videoPreview = document.getElementById("videoPreview");
+        const clearVideoBtn = document.getElementById("clearVideo");
+
+        const sampleDSL = `scene DemoScene:
+    background color=#0e0f21
+    text "Hello, Manim DSL!" at (0, 2) color=YELLOW
+    circle name=circle1 radius=1.2 color=BLUE fill_opacity=0.4
+    square name=square1 side_length=2.4 color="#66ffcc" stroke_width=6
+    line name=line1 from=(-3, -1) to=(3, -1) color=PURPLE
+    play Create circle1
+    play Write square1
+    play FadeIn line1 run_time=2
+    wait 1.5`;
+
+        loadSampleBtn.addEventListener("click", () => {
+            dslInput.value = sampleDSL;
+            updateCompilation();
+        });
+
+        dslInput.addEventListener("input", updateCompilation);
+
+        copyCodeBtn.addEventListener("click", async () => {
+            const code = manimCodeOutput.textContent.trim();
+            if (!code) {
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(code);
+                copyCodeBtn.textContent = "已复制!";
+                setTimeout(() => (copyCodeBtn.textContent = "复制代码"), 1800);
+            } catch {
+                copyCodeBtn.textContent = "复制失败";
+                setTimeout(() => (copyCodeBtn.textContent = "复制代码"), 1800);
+            }
+        });
+
+        videoInput.addEventListener("change", (event) => {
+            const file = event.target.files?.[0];
+            if (!file) {
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            videoPreview.src = url;
+            videoPreview.play().catch(() => {
+                /* Autoplay might be blocked; ignore. */
+            });
+        });
+
+        clearVideoBtn.addEventListener("click", () => {
+            videoInput.value = "";
+            videoPreview.pause();
+            videoPreview.removeAttribute("src");
+            videoPreview.load();
+        });
+
+        function parseVector(tupleText) {
+            const match = /\((-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\)/.exec(tupleText);
+            if (!match) {
+                return null;
+            }
+            return [parseFloat(match[1]), parseFloat(match[2])];
+        }
+
+        function parseAssignments(text) {
+            const result = {};
+            const regex = /(\w+)=("[^"]+"|#[0-9a-fA-F]{3,8}|[^"\s]+)/g;
+            let match;
+            while ((match = regex.exec(text)) !== null) {
+                let value = match[2];
+                if (value.startsWith("\"") && value.endsWith("\"")) {
+                    value = value.slice(1, -1);
+                }
+                result[match[1]] = value;
+            }
+            return result;
+        }
+
+        function literalColor(value) {
+            if (!value) {
+                return null;
+            }
+            if (value.startsWith("#") || value.startsWith("rgb")) {
+                return `"${value}"`;
+            }
+            return value.toUpperCase();
+        }
+
+        function toPythonFloat(number) {
+            if (Number.isInteger(number)) {
+                return `${number}.0`;
+            }
+            return number.toString();
+        }
+
+        function updateCompilation() {
+            const { code, warnings } = compileDSL(dslInput.value);
+            manimCodeOutput.textContent = code;
+            if (!warnings.length) {
+                warningsBox.textContent = "";
+            } else {
+                warningsBox.innerHTML = warnings.map((msg) => `<span>⚠︎ ${msg}</span>`).join("");
+            }
+        }
+
+        function compileDSL(dslText) {
+            const lines = dslText.split(/\r?\n/);
+            const body = [];
+            const warnings = [];
+            let sceneName = "GeneratedScene";
+            let objectIndex = 1;
+            const declaredObjects = new Map();
+
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line || line.startsWith("#") || line.startsWith("//")) {
+                    continue;
+                }
+
+                const sceneMatch = /^scene\s+([A-Za-z_][\w]*)\s*:$/i.exec(line);
+                if (sceneMatch) {
+                    sceneName = sceneMatch[1];
+                    continue;
+                }
+
+                if (line.startsWith("background")) {
+                    const assignments = parseAssignments(line);
+                    const colorValue = literalColor(assignments.color);
+                    if (colorValue) {
+                        body.push(`self.camera.background_color = ${colorValue}`);
+                    } else {
+                        warnings.push(`未解析背景设置：${line}`);
+                    }
+                    continue;
+                }
+
+                if (line.startsWith("text")) {
+                    const textMatch = /^text\s+"([^"]+)"(?:\s+at\s+(\([^)]*\)))?(.*)$/i.exec(line);
+                    if (!textMatch) {
+                        warnings.push(`未能解析文本：${line}`);
+                        continue;
+                    }
+                    const [, content, positionExpr, tail] = textMatch;
+                    const assignments = parseAssignments(tail);
+                    const objName = assignments.name || `text_${objectIndex++}`;
+                    const colorValue = literalColor(assignments.color);
+                    const scale = assignments.scale ? parseFloat(assignments.scale) : null;
+
+                    const args = [`"${content}"`];
+                    if (colorValue) {
+                        args.push(`color=${colorValue}`);
+                    }
+                    if (assignments.font_size) {
+                        args.push(`font_size=${assignments.font_size}`);
+                    }
+                    body.push(`${objName} = Text(${args.join(", ")})`);
+                    if (scale) {
+                        body.push(`${objName}.scale(${toPythonFloat(scale)})`);
+                    }
+                    if (positionExpr) {
+                        const vector = parseVector(positionExpr);
+                        if (vector) {
+                            body.push(`${objName}.move_to([${toPythonFloat(vector[0])}, ${toPythonFloat(vector[1])}, 0])`);
+                        } else {
+                            warnings.push(`未能识别文本位置：${line}`);
+                        }
+                    }
+                    declaredObjects.set(objName, "Text");
+                    continue;
+                }
+
+                if (line.startsWith("circle")) {
+                    const circleMatch = /^circle\s+(.*)$/i.exec(line);
+                    const assignments = circleMatch ? parseAssignments(circleMatch[1]) : {};
+                    const objName = assignments.name || `circle_${objectIndex++}`;
+                    const radius = assignments.radius ? parseFloat(assignments.radius) : 1;
+                    const colorValue = literalColor(assignments.color);
+
+                    const args = [`radius=${toPythonFloat(radius)}`];
+                    if (colorValue) {
+                        args.push(`color=${colorValue}`);
+                    }
+                    if (assignments.fill_opacity) {
+                        args.push(`fill_opacity=${assignments.fill_opacity}`);
+                    }
+                    if (assignments.stroke_width) {
+                        args.push(`stroke_width=${assignments.stroke_width}`);
+                    }
+                    body.push(`${objName} = Circle(${args.join(", ")})`);
+                    declaredObjects.set(objName, "Circle");
+                    continue;
+                }
+
+                if (line.startsWith("square")) {
+                    const squareMatch = /^square\s+(.*)$/i.exec(line);
+                    const assignments = squareMatch ? parseAssignments(squareMatch[1]) : {};
+                    const objName = assignments.name || `square_${objectIndex++}`;
+                    const side = assignments.side_length ? parseFloat(assignments.side_length) : 2;
+                    const colorValue = literalColor(assignments.color);
+
+                    const args = [`side_length=${toPythonFloat(side)}`];
+                    if (colorValue) {
+                        args.push(`color=${colorValue}`);
+                    }
+                    if (assignments.fill_opacity) {
+                        args.push(`fill_opacity=${assignments.fill_opacity}`);
+                    }
+                    if (assignments.stroke_width) {
+                        args.push(`stroke_width=${assignments.stroke_width}`);
+                    }
+                    body.push(`${objName} = Square(${args.join(", ")})`);
+                    declaredObjects.set(objName, "Square");
+                    continue;
+                }
+
+                if (line.startsWith("rectangle")) {
+                    const rectMatch = /^rectangle\s+(.*)$/i.exec(line);
+                    const assignments = rectMatch ? parseAssignments(rectMatch[1]) : {};
+                    const objName = assignments.name || `rectangle_${objectIndex++}`;
+                    const width = assignments.width ? parseFloat(assignments.width) : 4;
+                    const height = assignments.height ? parseFloat(assignments.height) : 2;
+                    const colorValue = literalColor(assignments.color);
+
+                    const args = [`width=${toPythonFloat(width)}`, `height=${toPythonFloat(height)}`];
+                    if (colorValue) {
+                        args.push(`color=${colorValue}`);
+                    }
+                    if (assignments.fill_opacity) {
+                        args.push(`fill_opacity=${assignments.fill_opacity}`);
+                    }
+                    if (assignments.stroke_width) {
+                        args.push(`stroke_width=${assignments.stroke_width}`);
+                    }
+                    body.push(`${objName} = Rectangle(${args.join(", ")})`);
+                    declaredObjects.set(objName, "Rectangle");
+                    continue;
+                }
+
+                if (line.startsWith("line")) {
+                    const lineMatch = /^line\s+(.*)$/i.exec(line);
+                    const assignments = lineMatch ? parseAssignments(lineMatch[1]) : {};
+                    const objName = assignments.name || `line_${objectIndex++}`;
+                    const startVector = assignments.from ? parseVector(assignments.from) : [-2, 0];
+                    const endVector = assignments.to ? parseVector(assignments.to) : [2, 0];
+                    const colorValue = literalColor(assignments.color);
+
+                    const args = [`start=[${toPythonFloat(startVector[0])}, ${toPythonFloat(startVector[1])}, 0]`, `end=[${toPythonFloat(endVector[0])}, ${toPythonFloat(endVector[1])}, 0]`];
+                    if (colorValue) {
+                        args.push(`color=${colorValue}`);
+                    }
+                    if (assignments.stroke_width) {
+                        args.push(`stroke_width=${assignments.stroke_width}`);
+                    }
+                    body.push(`${objName} = Line(${args.join(", ")})`);
+                    declaredObjects.set(objName, "Line");
+                    continue;
+                }
+
+                if (line.startsWith("play")) {
+                    const rest = line.replace(/^play\s+/i, "");
+                    if (!rest) {
+                        warnings.push("play 指令缺少内容");
+                        continue;
+                    }
+                    const explicitCall = /\w+\(.*\)/.test(rest);
+                    if (explicitCall) {
+                        body.push(`self.play(${rest})`);
+                    } else {
+                        const tokens = rest.split(/\s+/);
+                        if (tokens.length >= 2) {
+                            const [anim, target, ...extra] = tokens;
+                            const extras = extra.length ? `, ${extra.join(" ")}` : "";
+                            body.push(`self.play(${anim}(${target}${extras}))`);
+                            if (!declaredObjects.has(target)) {
+                                warnings.push(`play 引用了未声明对象：${target}`);
+                            }
+                        } else {
+                            warnings.push(`play 指令格式不明确：${line}`);
+                        }
+                    }
+                    continue;
+                }
+
+                if (line.startsWith("wait")) {
+                    const waitMatch = /^wait\s+([0-9.]+)/i.exec(line);
+                    if (waitMatch) {
+                        body.push(`self.wait(${waitMatch[1]})`);
+                    } else {
+                        body.push("self.wait()");
+                    }
+                    continue;
+                }
+
+                warnings.push(`未识别的指令：${line}`);
+            }
+
+            if (!body.length) {
+                body.push("pass");
+            }
+
+            const header = [
+                "from manim import *",
+                "",
+                `class ${sceneName}(Scene):`,
+                "    def construct(self):"
+            ];
+
+            const indentedBody = body.map((line) => `        ${line}`);
+            const pythonCode = header.concat(indentedBody).join("\n");
+
+            return { code: pythonCode, warnings };
+        }
+
+        updateCompilation();
+    </script>
+</body>
+</html>
